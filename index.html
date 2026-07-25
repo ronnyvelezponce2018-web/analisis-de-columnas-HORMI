@@ -1,0 +1,1248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Análisis Avanzado P–M Interactivo de Columnas | CAD Structural Studio</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --bg-dark: #0b0f19;
+    --panel-bg: #131b2e;
+    --panel-border: #1f2d4a;
+    --input-bg: #1a243b;
+    --text-main: #e2e8f0;
+    --text-muted: #94a3b8;
+    --accent-orange: #f97316;
+    --accent-green: #10b981;
+    --accent-blue: #3b82f6;
+    --accent-red: #ef4444;
+    --accent-purple: #8b5cf6;
+    --font-mono: 'JetBrains Mono', 'Fira Code', 'Roboto Mono', monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  .app-container {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    min-height: 100vh;
+  }
+
+  @media (max-width: 1200px) {
+    .app-container { grid-template-columns: 1fr; }
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--panel-bg);
+    border-right: 1px solid var(--panel-border);
+    padding: 20px;
+    overflow-y: auto;
+    max-height: 100vh;
+  }
+
+  .brand-title {
+    font-family: var(--font-mono);
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--accent-orange);
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    margin-bottom: 4px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  h1.app-heading {
+    font-size: 18px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #fff;
+  }
+
+  .app-sub {
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-bottom: 20px;
+    line-height: 1.4;
+  }
+
+  .section-group {
+    background: rgba(255,255,255,0.02);
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 16px;
+  }
+
+  .group-title {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+
+  .form-group { margin-bottom: 10px; }
+  .form-group label {
+    display: block;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .form-group input, .form-group select {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 6px;
+    padding: 8px 10px;
+    color: #fff;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    transition: all 0.2s;
+  }
+
+  .form-group input:focus, .form-group select:focus {
+    outline: none;
+    border-color: var(--accent-blue);
+    box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.2);
+  }
+
+  .toggle-btn-group {
+    display: flex;
+    background: var(--input-bg);
+    padding: 3px;
+    border-radius: 6px;
+    border: 1px solid var(--panel-border);
+    margin-bottom: 12px;
+  }
+
+  .toggle-btn {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text-muted);
+    padding: 7px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    border-radius: 4px;
+    transition: all 0.2s;
+  }
+
+  .toggle-btn.active {
+    background: var(--accent-orange);
+    color: #000;
+  }
+
+  .layers-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 8px;
+    font-size: 11px;
+  }
+
+  .layers-table th {
+    text-align: left;
+    color: var(--text-muted);
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--panel-border);
+  }
+
+  .layers-table td { padding: 4px 2px; }
+
+  .layers-table input {
+    width: 100%;
+    padding: 5px;
+    background: var(--input-bg);
+    border: 1px solid var(--panel-border);
+    color: #fff;
+    border-radius: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-align: center;
+  }
+
+  .btn-sm {
+    background: var(--panel-border);
+    color: #fff;
+    border: none;
+    padding: 4px 8px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11px;
+  }
+  .btn-sm:hover { background: var(--accent-blue); }
+  .btn-danger { background: rgba(239, 68, 68, 0.2); color: var(--accent-red); }
+  .btn-danger:hover { background: var(--accent-red); color: #fff; }
+
+  .btn-primary {
+    width: 100%;
+    padding: 12px;
+    background: linear-gradient(135deg, var(--accent-orange), #ea580c);
+    border: none;
+    border-radius: 8px;
+    color: #000;
+    font-weight: 700;
+    font-size: 14px;
+    cursor: pointer;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+    transition: transform 0.1s, filter 0.2s;
+  }
+
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-primary:active { transform: scale(0.99); }
+
+  /* MAIN CONTENT AREA */
+  .main-content {
+    padding: 24px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+  }
+
+  .top-stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 12px;
+  }
+
+  .stat-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 10px;
+    padding: 12px 16px;
+  }
+
+  .stat-card .title {
+    font-size: 10px;
+    font-family: var(--font-mono);
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .stat-card .val {
+    font-size: 18px;
+    font-weight: 700;
+    color: #fff;
+    font-family: var(--font-mono);
+    margin-top: 4px;
+  }
+
+  .stat-card .unit { font-size: 12px; color: var(--text-muted); font-weight: 400; }
+
+  /* DIAGRAMS PANEL */
+  .diagrams-panel {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 18px;
+  }
+
+  .panel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .panel-header h2 {
+    font-size: 14px;
+    font-family: var(--font-mono);
+    color: var(--accent-blue);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* SLIDER CONTROL */
+  .c-slider-box {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: rgba(255,255,255,0.03);
+    padding: 8px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--panel-border);
+    width: 100%;
+    margin-bottom: 12px;
+  }
+
+  .c-slider-box label {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--accent-orange);
+    white-space: nowrap;
+    font-weight: bold;
+  }
+
+  .c-slider-box input[type=range] {
+    flex: 1;
+    accent-color: var(--accent-orange);
+    cursor: pointer;
+  }
+
+  .canvas-trio {
+    display: grid;
+    grid-template-columns: 280px 240px 1fr;
+    gap: 16px;
+    align-items: center;
+  }
+
+  @media (max-width: 1100px) {
+    .canvas-trio { grid-template-columns: 1fr; }
+  }
+
+  .canvas-box {
+    background: #070a10;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    cursor: crosshair;
+  }
+
+  .canvas-box label {
+    position: absolute;
+    top: 8px;
+    left: 10px;
+    font-family: var(--font-mono);
+    font-size: 10px;
+    color: var(--text-muted);
+    background: rgba(11,15,25,0.85);
+    padding: 2px 6px;
+    border-radius: 4px;
+    pointer-events: none;
+    z-index: 5;
+  }
+
+  canvas { max-width: 100%; height: auto; }
+
+  /* CHARTS */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .charts-grid { grid-template-columns: 1fr; }
+  }
+
+  .chart-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .chart-container { height: 320px; position: relative; }
+
+  /* TABLE */
+  .table-card {
+    background: var(--panel-bg);
+    border: 1px solid var(--panel-border);
+    border-radius: 12px;
+    padding: 16px;
+  }
+
+  .table-wrapper {
+    max-height: 320px;
+    overflow-y: auto;
+    border: 1px solid var(--panel-border);
+    border-radius: 8px;
+  }
+
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-align: right;
+  }
+
+  table.data-table th {
+    position: sticky;
+    top: 0;
+    background: var(--input-bg);
+    color: var(--accent-blue);
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--panel-border);
+    font-weight: 600;
+  }
+
+  table.data-table th:first-child, table.data-table td:first-child { text-align: left; }
+
+  table.data-table td {
+    padding: 6px 10px;
+    border-bottom: 1px solid rgba(31, 45, 74, 0.5);
+    color: var(--text-main);
+    cursor: pointer;
+  }
+
+  table.data-table tr:hover { background: rgba(59, 130, 246, 0.15); }
+  table.data-table tr.selected {
+    background: rgba(249, 115, 22, 0.25) !important;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="brand-title">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      STRUCTURAL ENGINE
+    </div>
+    <h1 class="app-heading">Column Interaction P–M</h1>
+    <p class="app-sub">Análisis dinámico de secciones con ACI 318. Arrastra los diagramas o ajusta el eje neutro $c$ en tiempo real.</p>
+
+    <!-- GEOMETRÍA -->
+    <div class="section-group">
+      <div class="group-title">Geometría de la Sección</div>
+      <div class="toggle-btn-group">
+        <button id="btnRect" class="toggle-btn active" onclick="setSectionType('rect')">Rectangular</button>
+        <button id="btnCirc" class="toggle-btn" onclick="setSectionType('circ')">Circular</button>
+      </div>
+
+      <div id="dimRect">
+        <div class="form-row">
+          <div class="form-group"><label>Base b (cm)</label><input type="number" id="inB" value="40" onchange="autoConfigureLayers()"></div>
+          <div class="form-group"><label>Altura h (cm)</label><input type="number" id="inH" value="60" onchange="autoConfigureLayers()"></div>
+        </div>
+      </div>
+
+      <div id="dimCirc" style="display:none;">
+        <div class="form-group"><label>Diámetro D (cm)</label><input type="number" id="inD" value="50" onchange="autoConfigureLayers()"></div>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group"><label>Recubr. r (cm)</label><input type="number" id="inCover" value="4" step="0.5" onchange="autoConfigureLayers()"></div>
+        <div class="form-group"><label>Ø Estribo (mm)</label><input type="number" id="inDstirrup" value="10" step="1"></div>
+      </div>
+    </div>
+
+    <!-- MATERIALES -->
+    <div class="section-group">
+      <div class="group-title">Propiedades de Materiales</div>
+      <div class="form-row">
+        <div class="form-group"><label>f'c (kg/cm²)</label><input type="number" id="inFc" value="280"></div>
+        <div class="form-group"><label>fy (kg/cm²)</label><input type="number" id="inFy" value="4200"></div>
+      </div>
+      <div class="form-row">
+        <div class="form-group"><label>Es (kg/cm²)</label><input type="number" id="inEs" value="2040000"></div>
+        <div class="form-group">
+          <label>Elemento</label>
+          <select id="inColType">
+            <option value="tied">Estribado (φ=0.65)</option>
+            <option value="spiral">Zunchado/Espiral (φ=0.75)</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- REFUERZO -->
+    <div class="section-group">
+      <div class="group-title">
+        <span>Refuerzo por Capas</span>
+        <button class="btn-sm" onclick="addLayer()">+ Capa</button>
+      </div>
+      <table class="layers-table">
+        <thead>
+          <tr>
+            <th>Capa</th>
+            <th>d (cm)</th>
+            <th>N° Barras</th>
+            <th>Ø (mm)</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody id="layersBody"></tbody>
+      </table>
+    </div>
+
+    <button class="btn-primary" onclick="runCalculation()">⚡ RECALCULAR DIAGRAMA</button>
+  </div>
+
+  <!-- MAIN AREA -->
+  <div class="main-content">
+    <!-- STATS SUMMARY -->
+    <div class="top-stats-grid">
+      <div class="stat-card">
+        <div class="title">Área Hormigón (Ag)</div>
+        <div class="val" id="stAg">2400 <span class="unit">cm²</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="title">Área Acero Total (As)</div>
+        <div class="val" id="stAs">22.80 <span class="unit">cm²</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="title">Cuantía (ρg)</div>
+        <div class="val" id="stRho">0.95 <span class="unit">%</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="title">Carga Máxima (φPn,max)</div>
+        <div class="val" id="stPnMax">285.4 <span class="unit">ton</span></div>
+      </div>
+    </div>
+
+    <!-- DIAGRAMS: SECTION + DEFORMATIONS + STRESSES & FORCES -->
+    <div class="diagrams-panel">
+      <div class="panel-header">
+        <h2>Diagramas Transversales, Deformaciones y Fuerzas Internas</h2>
+        <span id="selectedStateLabel" style="font-family: var(--font-mono); font-size:12px; color:var(--accent-orange);">
+          [ Estado Seleccionado: Punto de Balance ]
+        </span>
+      </div>
+
+      <!-- INTERACTIVE SLIDER -->
+      <div class="c-slider-box">
+        <label for="cSlider">🎛️ Eje Neutro (c): <span id="cSliderVal">35.0</span> cm</label>
+        <input type="range" id="cSlider" min="0.1" max="100" step="0.2" value="35" oninput="onCSliderChange(this.value)">
+      </div>
+
+      <div class="canvas-trio">
+        <!-- Canvas 1: Sección -->
+        <div class="canvas-box">
+          <label>Sección & Refuerzo</label>
+          <canvas id="canvasSection" width="260" height="260"></canvas>
+        </div>
+
+        <!-- Canvas 2: Deformaciones (ε) -->
+        <div class="canvas-box" id="boxStrain">
+          <label>Deformaciones (ε) [Arrastrar]</label>
+          <canvas id="canvasStrain" width="220" height="260"></canvas>
+        </div>
+
+        <!-- Canvas 3: Esfuerzos / Fuerzas -->
+        <div class="canvas-box" id="boxStress">
+          <label>Esfuerzos & Fuerzas (σ & F) [Arrastrar]</label>
+          <canvas id="canvasStressForce" width="340" height="260"></canvas>
+        </div>
+      </div>
+    </div>
+
+    <!-- INTERACTION CHARTS -->
+    <div class="charts-grid">
+      <div class="chart-card">
+        <div class="panel-header"><h2>Diagrama Nominal Pn – Mn</h2></div>
+        <div class="chart-container"><canvas id="chartNominal"></canvas></div>
+      </div>
+      <div class="chart-card">
+        <div class="panel-header"><h2>Diagrama de Diseño φPn – φMn</h2></div>
+        <div class="chart-container"><canvas id="chartDesign"></canvas></div>
+      </div>
+    </div>
+
+    <!-- TABLA -->
+    <div class="table-card">
+      <div class="panel-header">
+        <h2>Puntos Característicos y Barrido de Eje Neutro (c)</h2>
+        <span style="font-size:11px; color:var(--text-muted);">Haz clic en cualquier fila o en el gráfico para actualizar la vista dinámica</span>
+      </div>
+      <div class="table-wrapper">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Punto / Condición</th>
+              <th>c (cm)</th>
+              <th>a (cm)</th>
+              <th>εt (Tracción)</th>
+              <th>Pn (ton)</th>
+              <th>Mn (ton·m)</th>
+              <th>φ</th>
+              <th>φPn (ton)</th>
+              <th>φMn (ton·m)</th>
+            </tr>
+          </thead>
+          <tbody id="tableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ESTADO GLOBAL */
+let sectionType = 'rect';
+let layers = [];
+let calculationResult = null;
+let chartNominalObj = null;
+let chartDesignObj = null;
+let currentState = null;
+let isDragging = false;
+let hoveredElementInfo = null;
+
+/* CONFIGURACIÓN DE CAPAS */
+function autoConfigureLayers() {
+  const cover = parseFloat(document.getElementById('inCover').value) || 4;
+  const dstirrup = (parseFloat(document.getElementById('inDstirrup').value) || 10) / 10;
+  
+  layers = [];
+  if (sectionType === 'rect') {
+    const h = parseFloat(document.getElementById('inH').value) || 60;
+    const offTop = cover + dstirrup + 0.95;
+    const offBot = h - offTop;
+    const offMid = h / 2;
+    
+    layers.push({ d: parseFloat(offTop.toFixed(2)), n: 3, diam: 20 });
+    layers.push({ d: parseFloat(offMid.toFixed(2)), n: 2, diam: 16 });
+    layers.push({ d: parseFloat(offBot.toFixed(2)), n: 3, diam: 20 });
+  } else {
+    const D = parseFloat(document.getElementById('inD').value) || 50;
+    const R = D / 2;
+    const rRebar = R - (cover + dstirrup + 0.95);
+    layers.push({ d: parseFloat((R - rRebar).toFixed(2)), n: 2, diam: 20 });
+    layers.push({ d: parseFloat((R - rRebar*0.33).toFixed(2)), n: 2, diam: 18 });
+    layers.push({ d: parseFloat((R + rRebar*0.33).toFixed(2)), n: 2, diam: 18 });
+    layers.push({ d: parseFloat((R + rRebar).toFixed(2)), n: 2, diam: 20 });
+  }
+  renderLayersTable();
+}
+
+function setSectionType(type) {
+  sectionType = type;
+  document.getElementById('btnRect').classList.toggle('active', type === 'rect');
+  document.getElementById('btnCirc').classList.toggle('active', type === 'circ');
+  document.getElementById('dimRect').style.display = type === 'rect' ? 'block' : 'none';
+  document.getElementById('dimCirc').style.display = type === 'circ' ? 'block' : 'none';
+  autoConfigureLayers();
+}
+
+function renderLayersTable() {
+  const tbody = document.getElementById('layersBody');
+  tbody.innerHTML = '';
+  layers.forEach((layer, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td style="font-weight:bold; color:var(--accent-orange)">#${idx+1}</td>
+      <td><input type="number" step="0.1" value="${layer.d}" onchange="updateLayer(${idx}, 'd', this.value)"></td>
+      <td><input type="number" step="1" min="1" value="${layer.n}" onchange="updateLayer(${idx}, 'n', this.value)"></td>
+      <td><input type="number" step="1" value="${layer.diam}" onchange="updateLayer(${idx}, 'diam', this.value)"></td>
+      <td><button class="btn-sm btn-danger" onclick="removeLayer(${idx})">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function updateLayer(index, prop, val) {
+  layers[index][prop] = parseFloat(val) || 0;
+}
+
+function addLayer() {
+  const hTotal = sectionType === 'rect' ? parseFloat(document.getElementById('inH').value) : parseFloat(document.getElementById('inD').value);
+  const lastD = layers.length > 0 ? layers[layers.length - 1].d : 5;
+  const newD = Math.min(hTotal - 3, lastD + 10);
+  layers.push({ d: parseFloat(newD.toFixed(1)), n: 2, diam: 16 });
+  renderLayersTable();
+}
+
+function removeLayer(index) {
+  if (layers.length <= 1) return;
+  layers.splice(index, 1);
+  renderLayersTable();
+}
+
+function getBeta1(fc) {
+  if (fc <= 280) return 0.85;
+  if (fc >= 560) return 0.65;
+  return 0.85 - 0.05 * ((fc - 280) / 70);
+}
+
+/* MOTOR DE CÁLCULO PRINCIPAL */
+function computeInteraction() {
+  const fc = parseFloat(document.getElementById('inFc').value);
+  const fy = parseFloat(document.getElementById('inFy').value);
+  const Es = parseFloat(document.getElementById('inEs').value);
+  const colType = document.getElementById('inColType').value;
+  const b1 = getBeta1(fc);
+  const ecu = 0.003;
+
+  let Ag = 0, hTotal = 0, b = 0;
+  if (sectionType === 'rect') {
+    b = parseFloat(document.getElementById('inB').value);
+    hTotal = parseFloat(document.getElementById('inH').value);
+    Ag = b * hTotal;
+  } else {
+    hTotal = parseFloat(document.getElementById('inD').value);
+    b = hTotal;
+    Ag = Math.PI * hTotal * hTotal / 4;
+  }
+
+  let As = 0;
+  const processedLayers = layers.map(l => {
+    const ab = (Math.PI * (l.diam/10) * (l.diam/10)) / 4;
+    const areaLayer = ab * l.n;
+    As += areaLayer;
+    return { d: l.d, n: l.n, diam: l.diam, As: areaLayer };
+  });
+
+  const dt = Math.max(...processedLayers.map(l => l.d));
+
+  function getConcreteCc(a) {
+    if (a <= 0) return { Cc: 0, yBar: 0 };
+    if (sectionType === 'rect') {
+      const effA = Math.min(a, hTotal);
+      const Cc = 0.85 * fc * effA * b;
+      const yBar = hTotal / 2 - effA / 2;
+      return { Cc, yBar };
+    } else {
+      const R = hTotal / 2;
+      const effA = Math.min(a, hTotal);
+      const steps = 150;
+      const yTop = R, yBot = R - effA;
+      const dy = (yTop - yBot) / steps;
+      let area = 0, areaY = 0;
+
+      for (let i = 0; i < steps; i++) {
+        const y = yTop - (i + 0.5) * dy;
+        const w = 2 * Math.sqrt(Math.max(0, R * R - y * y));
+        const dA = w * dy;
+        area += dA;
+        areaY += dA * y;
+      }
+      const Cc = 0.85 * fc * area;
+      const yBar = area > 0 ? areaY / area : 0;
+      return { Cc, yBar };
+    }
+  }
+
+  function analyzeDepth(c) {
+    const a = b1 * c;
+    const ccRes = getConcreteCc(a);
+    let Pn = ccRes.Cc;
+    let Mn = ccRes.Cc * ccRes.yBar;
+
+    const layerDetails = [];
+
+    processedLayers.forEach(layer => {
+      let eps = (c === Infinity) ? ecu : ecu * (c - layer.d) / c;
+      let fs = Es * eps;
+      if (fs > fy) fs = fy;
+      if (fs < -fy) fs = -fy;
+
+      let F = 0;
+      if (layer.d <= a) {
+        F = (fs - 0.85 * fc) * layer.As;
+      } else {
+        F = fs * layer.As;
+      }
+
+      Pn += F;
+      Mn += F * (hTotal / 2 - layer.d);
+      layerDetails.push({ ...layer, eps, fs, F });
+    });
+
+    const epsT = (c === Infinity) ? -ecu : ecu * (dt - c) / c;
+    const ey = fy / Es;
+    const phiMin = (colType === 'spiral') ? 0.75 : 0.65;
+    let phi = phiMin;
+
+    if (epsT > ey) {
+      if (epsT >= ey + 0.003) {
+        phi = 0.90;
+      } else {
+        const slope = (colType === 'spiral') ? 0.20 : 0.25;
+        phi = phiMin + slope * ((epsT - ey) / 0.003);
+      }
+    }
+
+    const phiPn = Math.min(phi * Pn, phiMin * (0.80 * (0.85 * fc * (Ag - As) + As * fy)));
+    const phiMn = phi * Mn;
+
+    return { c, a, Pn, Mn, phi, phiPn, phiMn, epsT, Cc: ccRes.Cc, yCc: ccRes.yBar, layers: layerDetails };
+  }
+
+  const Po = 0.85 * fc * (Ag - As) + As * fy;
+  const maxFactor = (colType === 'spiral') ? 0.85 : 0.80;
+  const PnMaxNom = maxFactor * Po;
+
+  const rows = [];
+  rows.push({ ...analyzeDepth(hTotal * 50), label: 'Compresión Pura' });
+
+  const numSteps = 80;
+  for (let i = 0; i <= numSteps; i++) {
+    const t = i / numSteps;
+    const c = hTotal * 2.5 * Math.exp(-t * 4.2);
+    if (c > 0.1) rows.push(analyzeDepth(c));
+  }
+
+  const ey = fy / Es;
+  const cBal = (ecu / (ecu + ey)) * dt;
+  const balState = analyzeDepth(cBal);
+  balState.label = 'Punto de Balance';
+  rows.push(balState);
+
+  const Pnt = -As * fy;
+  rows.push({
+    c: 0, a: 0, Pn: Pnt, Mn: 0, phi: 0.90, phiPn: 0.90 * Pnt, phiMn: 0, epsT: ey * 5,
+    Cc: 0, yCc: 0,
+    layers: processedLayers.map(l => ({ ...l, eps: ey*5, fs: -fy, F: -fy * l.As })),
+    label: 'Tracción Pura'
+  });
+
+  rows.sort((a, b) => b.c - a.c);
+
+  return { Ag, As, b1, hTotal, b, dt, Po, PnMaxNom, rows, processedLayers, fc, fy, analyzeDepth };
+}
+
+/* DIBUJO DÍNAMICO DE CANVAS */
+
+function drawSectionCanvas(res) {
+  const canvas = document.getElementById('canvasSection');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = 35;
+  const scale = (H - 2 * pad) / res.hTotal;
+  const ox = W / 2, oy = H / 2;
+
+  const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+  bgGrad.addColorStop(0, '#101726');
+  bgGrad.addColorStop(1, '#070a10');
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.save();
+  ctx.shadowColor = 'rgba(0,0,0,0.5)';
+  ctx.shadowBlur = 12;
+
+  if (sectionType === 'rect') {
+    const rectW = res.b * scale;
+    const rectH = res.hTotal * scale;
+    const x0 = ox - rectW / 2;
+    const y0 = oy - rectH / 2;
+
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.fillRect(x0, y0, rectW, rectH);
+    ctx.strokeRect(x0, y0, rectW, rectH);
+
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+    ctx.beginPath();
+    ctx.moveTo(ox, y0 - 10); ctx.lineTo(ox, y0 + rectH + 10);
+    ctx.moveTo(x0 - 10, oy); ctx.lineTo(x0 + rectW + 10, oy);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else {
+    const R = (res.hTotal / 2) * scale;
+    ctx.fillStyle = '#1e293b';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(ox, oy, R, 0, 2 * Math.PI);
+    ctx.fill(); ctx.stroke();
+  }
+  ctx.restore();
+
+  res.processedLayers.forEach(layer => {
+    const yPx = oy - (res.hTotal / 2 - layer.d) * scale;
+    const spacingX = (sectionType === 'rect' ? (res.b * scale - 30) : (res.hTotal * scale - 40)) / (layer.n + 1);
+    const startX = ox - ((layer.n - 1) * spacingX) / 2;
+
+    for (let i = 0; i < layer.n; i++) {
+      const xPx = (layer.n === 1) ? ox : startX + i * spacingX;
+
+      ctx.beginPath();
+      ctx.arc(xPx, yPx, Math.max(3.5, (layer.diam / 10) * scale * 0.4), 0, 2 * Math.PI);
+      const rebarGrad = ctx.createRadialGradient(xPx-1, yPx-1, 1, xPx, yPx, 6);
+      rebarGrad.addColorStop(0, '#fde047');
+      rebarGrad.addColorStop(1, '#ca8a04');
+      ctx.fillStyle = rebarGrad;
+      ctx.fill();
+      ctx.strokeStyle = '#78350f';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+    }
+  });
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px monospace';
+  ctx.fillText(`h = ${res.hTotal} cm`, 10, H - 10);
+}
+
+function drawStrainCanvas(state, hTotal) {
+  const canvas = document.getElementById('canvasStrain');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = 35;
+  const hPx = H - 2 * pad;
+  const scaleY = hPx / hTotal;
+  const xAxis = 110;
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(xAxis, pad - 10); ctx.lineTo(xAxis, pad + hPx + 10);
+  ctx.stroke();
+
+  const ecuX = xAxis + 0.003 * 18000;
+  const epsTX = xAxis - state.epsT * 18000;
+
+  ctx.fillStyle = 'rgba(59, 130, 246, 0.15)';
+  ctx.beginPath();
+  ctx.moveTo(xAxis, pad);
+  ctx.lineTo(ecuX, pad);
+  ctx.lineTo(epsTX, pad + hPx);
+  ctx.lineTo(xAxis, pad + hPx);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = '#3b82f6';
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(ecuX, pad);
+  ctx.lineTo(epsTX, pad + hPx);
+  ctx.stroke();
+
+  // Línea Eje Neutro Interactivamente
+  if (state.c > 0 && state.c < hTotal * 2) {
+    const cPx = pad + Math.min(state.c, hTotal) * scaleY;
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = '#ef4444';
+    ctx.beginPath();
+    ctx.moveTo(10, cPx); ctx.lineTo(W - 10, cPx);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = '#ef4444';
+    ctx.font = '10px monospace';
+    ctx.fillText(`c=${state.c.toFixed(1)}cm`, xAxis + 10, cPx - 4);
+  }
+
+  ctx.fillStyle = '#e2e8f0';
+  ctx.font = '10px monospace';
+  ctx.fillText(`εcu=0.003`, ecuX - 20, pad - 12);
+  ctx.fillText(`εt=${state.epsT.toFixed(4)}`, Math.max(10, epsTX - 25), pad + hPx + 18);
+}
+
+function drawStressForceCanvas(state, hTotal) {
+  const canvas = document.getElementById('canvasStressForce');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  const pad = 35;
+  const hPx = H - 2 * pad;
+  const scaleY = hPx / hTotal;
+  const x0 = 120;
+
+  ctx.strokeStyle = 'rgba(148, 163, 184, 0.4)';
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(x0, pad - 10); ctx.lineTo(x0, pad + hPx + 10);
+  ctx.stroke();
+
+  // Bloque de Whitney
+  if (state.a > 0) {
+    const aPx = Math.min(state.a, hTotal) * scaleY;
+    const blockWidth = 65;
+
+    const concreteGrad = ctx.createLinearGradient(x0, pad, x0 + blockWidth, pad);
+    concreteGrad.addColorStop(0, 'rgba(249, 115, 22, 0.7)');
+    concreteGrad.addColorStop(1, 'rgba(249, 115, 22, 0.2)');
+
+    ctx.fillStyle = concreteGrad;
+    ctx.fillRect(x0, pad, blockWidth, aPx);
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x0, pad, blockWidth, aPx);
+
+    const yCcPx = pad + (state.yCc ? (hTotal/2 - state.yCc) : state.a/2) * scaleY;
+    ctx.strokeStyle = '#f97316';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(x0, yCcPx);
+    ctx.lineTo(x0 + blockWidth + 25, yCcPx);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath();
+    ctx.moveTo(x0 + blockWidth + 32, yCcPx);
+    ctx.lineTo(x0 + blockWidth + 22, yCcPx - 5);
+    ctx.lineTo(x0 + blockWidth + 22, yCcPx + 5);
+    ctx.closePath(); ctx.fill();
+
+    ctx.font = '10px monospace';
+    ctx.fillText(`Cc=${(state.Cc/1000).toFixed(1)}t`, x0 + blockWidth + 36, yCcPx + 3);
+  }
+
+  // Capas de Acero
+  state.layers.forEach((layer, idx) => {
+    const yPx = pad + layer.d * scaleY;
+    const isComp = layer.F >= 0;
+    const forceLen = Math.min(80, Math.abs(layer.F / 1000) * 2.5);
+
+    const color = isComp ? '#10b981' : '#ef4444';
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 2;
+
+    ctx.beginPath();
+    ctx.moveTo(x0, yPx);
+    const targetX = isComp ? x0 + forceLen : x0 - forceLen;
+    ctx.lineTo(targetX, yPx);
+    ctx.stroke();
+
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (isComp) {
+      ctx.moveTo(targetX + 6, yPx);
+      ctx.lineTo(targetX - 2, yPx - 4);
+      ctx.lineTo(targetX - 2, yPx + 4);
+    } else {
+      ctx.moveTo(targetX - 6, yPx);
+      ctx.lineTo(targetX + 2, yPx - 4);
+      ctx.lineTo(targetX + 2, yPx + 4);
+    }
+    ctx.closePath(); ctx.fill();
+
+    ctx.font = '10px monospace';
+    const txt = `Fs${idx+1}=${(layer.F/1000).toFixed(1)}t`;
+    if (isComp) {
+      ctx.fillText(txt, targetX + 10, yPx + 3);
+    } else {
+      ctx.fillText(txt, targetX - 65, yPx + 3);
+    }
+  });
+
+  // Hover Info
+  if (hoveredElementInfo) {
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = 1;
+    ctx.fillRect(10, 10, 160, 40);
+    ctx.strokeRect(10, 10, 160, 40);
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '10px monospace';
+    ctx.fillText(hoveredElementInfo.title, 16, 26);
+    ctx.fillText(hoveredElementInfo.val, 16, 40);
+  }
+}
+
+/* GRÁFICOS CHART.JS CON INTERACCIÓN DE CLICK */
+function renderCharts(res) {
+  const ptsNominal = res.rows.map(r => ({ x: r.Mn / 100000, y: r.Pn / 1000 }));
+  const ptsDesign = res.rows.map(r => ({ x: r.phiMn / 100000, y: r.phiPn / 1000 }));
+
+  const chartOptions = (titleX, titleY) => ({
+    responsive: true,
+    maintainAspectRatio: false,
+    animation: false,
+    onClick: (e, activeElements) => {
+      if (activeElements.length > 0) {
+        const index = activeElements[0].index;
+        selectState(index);
+      }
+    },
+    plugins: {
+      legend: { labels: { color: '#94a3b8', font: { family: 'monospace', size: 11 } } },
+      tooltip: {
+        callbacks: {
+          label: (ctx) => `M: ${ctx.parsed.x.toFixed(2)} ton·m, P: ${ctx.parsed.y.toFixed(2)} ton`
+        }
+      }
+    },
+    scales: {
+      x: { title: { display: true, text: titleX, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1f2d4a' } },
+      y: { title: { display: true, text: titleY, color: '#94a3b8' }, ticks: { color: '#94a3b8' }, grid: { color: '#1f2d4a' } }
+    }
+  });
+
+  if (chartNominalObj) chartNominalObj.destroy();
+  if (chartDesignObj) chartDesignObj.destroy();
+
+  chartNominalObj = new Chart(document.getElementById('chartNominal'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Curva Pn - Mn (Haz clic para seleccionar)',
+        data: ptsNominal,
+        showLine: true,
+        borderColor: '#f97316',
+        backgroundColor: 'rgba(249, 115, 22, 0.1)',
+        borderWidth: 2,
+        tension: 0.2
+      }]
+    },
+    options: chartOptions('Mn (ton·m)', 'Pn (ton)')
+  });
+
+  chartDesignObj = new Chart(document.getElementById('chartDesign'), {
+    type: 'scatter',
+    data: {
+      datasets: [{
+        label: 'Envolvente φPn - φMn (Haz clic para seleccionar)',
+        data: ptsDesign,
+        showLine: true,
+        borderColor: '#10b981',
+        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+        borderWidth: 2,
+        tension: 0.2
+      }]
+    },
+    options: chartOptions('φMn (ton·m)', 'φPn (ton)')
+  });
+}
+
+/* INTERACTIVIDAD Y EVENTOS DINÁMICOS */
+
+function updateDynamicViews(state) {
+  currentState = state;
+  document.getElementById('cSlider').value = Math.min(state.c, calculationResult.hTotal * 1.5);
+  document.getElementById('cSliderVal').textContent = state.c.toFixed(1);
+
+  drawStrainCanvas(state, calculationResult.hTotal);
+  drawStressForceCanvas(state, calculationResult.hTotal);
+
+  const labelText = state.label ? `[ ${state.label} ]` : `[ c = ${state.c.toFixed(1)} cm | Pn = ${(state.Pn/1000).toFixed(1)} ton ]`;
+  document.getElementById('selectedStateLabel').textContent = labelText;
+}
+
+function onCSliderChange(val) {
+  const c = parseFloat(val);
+  const state = calculationResult.analyzeDepth(c);
+  updateDynamicViews(state);
+}
+
+function selectState(index) {
+  const state = calculationResult.rows[index];
+  updateDynamicViews(state);
+
+  const trs = document.querySelectorAll('#tableBody tr');
+  trs.forEach((tr, i) => tr.classList.toggle('selected', i === index));
+}
+
+function setupCanvasInteractivity() {
+  const boxes = [document.getElementById('canvasStrain'), document.getElementById('canvasStressForce')];
+
+  boxes.forEach(canvas => {
+    const handlePointer = (e) => {
+      const rect = canvas.getBoundingClientRect();
+      const y = e.clientY - rect.top;
+      const pad = 35;
+      const hPx = canvas.height - 2 * pad;
+      const relY = Math.max(0, Math.min(1, (y - pad) / hPx));
+      const cCalculated = relY * calculationResult.hTotal;
+
+      const state = calculationResult.analyzeDepth(cCalculated);
+      updateDynamicViews(state);
+    };
+
+    canvas.addEventListener('mousedown', (e) => { isDragging = true; handlePointer(e); });
+    canvas.addEventListener('mousemove', (e) => {
+      if (isDragging) handlePointer(e);
+      
+      // Hover Tooltip Info
+      const rect = canvas.getBoundingClientRect();
+      const y = e.clientY - rect.top;
+      const pad = 35;
+      const hPx = canvas.height - 2 * pad;
+      const dHover = ((y - pad) / hPx) * calculationResult.hTotal;
+
+      const closestLayer = currentState.layers.find(l => Math.abs(l.d - dHover) < 3);
+      if (closestLayer) {
+        hoveredElementInfo = {
+          title: `Capa d=${closestLayer.d}cm`,
+          val: `fs=${closestLayer.fs.toFixed(0)}kg/cm², F=${(closestLayer.F/1000).toFixed(1)}t`
+        };
+      } else if (dHover <= currentState.a) {
+        hoveredElementInfo = {
+          title: `Bloque Concreto (a=${currentState.a.toFixed(1)}cm)`,
+          val: `Cc=${(currentState.Cc/1000).toFixed(1)} ton`
+        };
+      } else {
+        hoveredElementInfo = null;
+      }
+      drawStressForceCanvas(currentState, calculationResult.hTotal);
+    });
+
+    window.addEventListener('mouseup', () => { isDragging = false; });
+  });
+}
+
+function fillResultsTable(res) {
+  const tbody = document.getElementById('tableBody');
+  tbody.innerHTML = '';
+
+  res.rows.forEach((r, idx) => {
+    const tr = document.createElement('tr');
+    tr.onclick = () => selectState(idx);
+
+    tr.innerHTML = `
+      <td style="font-weight:600; color:${r.label ? 'var(--accent-orange)' : 'var(--text-main)'}">${r.label || 'Barrido c'}</td>
+      <td>${r.c > 500 ? '∞' : r.c.toFixed(1)}</td>
+      <td>${r.a.toFixed(1)}</td>
+      <td>${r.epsT.toFixed(4)}</td>
+      <td>${(r.Pn / 1000).toFixed(1)}</td>
+      <td>${(r.Mn / 100000).toFixed(2)}</td>
+      <td>${r.phi.toFixed(2)}</td>
+      <td>${(r.phiPn / 1000).toFixed(1)}</td>
+      <td>${(r.phiMn / 100000).toFixed(2)}</td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+function runCalculation() {
+  calculationResult = computeInteraction();
+
+  document.getElementById('stAg').innerHTML = `${calculationResult.Ag.toFixed(0)} <span class="unit">cm²</span>`;
+  document.getElementById('stAs').innerHTML = `${calculationResult.As.toFixed(2)} <span class="unit">cm²</span>`;
+  document.getElementById('stRho').innerHTML = `${((calculationResult.As / calculationResult.Ag) * 100).toFixed(2)} <span class="unit">%</span>`;
+
+  const compBase = document.getElementById('inColType').value === 'spiral' ? 0.75 : 0.65;
+  const maxCap = compBase * calculationResult.PnMaxNom / 1000;
+  document.getElementById('stPnMax').innerHTML = `${maxCap.toFixed(1)} <span class="unit">ton</span>`;
+
+  document.getElementById('cSlider').max = calculationResult.hTotal * 1.5;
+
+  drawSectionCanvas(calculationResult);
+  renderCharts(calculationResult);
+  fillResultsTable(calculationResult);
+
+  const balIndex = calculationResult.rows.findIndex(r => r.label === 'Punto de Balance');
+  selectState(balIndex >= 0 ? balIndex : 0);
+}
+
+window.onload = () => {
+  autoConfigureLayers();
+  runCalculation();
+  setupCanvasInteractivity();
+};
+</script>
+</body>
+</html
